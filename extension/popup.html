@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>JobDocket Scraper</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="popup-container">
+    <header class="header">
+      <div class="logo">
+        <span class="logo-text">JobDocket // Scraper</span>
+      </div>
+      <span class="version">v1.0</span>
+    </header>
+
+    <div class="status-banner" id="statusBanner">
+      <div class="spinner" id="spinner"></div>
+      <span id="statusText">Scanning active tab for job details...</span>
+    </div>
+
+    <form id="scrapedForm" class="hidden">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="jobTitle">Job Title</label>
+          <input type="text" id="jobTitle" required placeholder="e.g. Frontend Engineer">
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="jobCompany">Company</label>
+          <input type="text" id="jobCompany" required placeholder="e.g. Google">
+        </div>
+      </div>
+
+      <div class="form-row split">
+        <div class="form-group">
+          <label for="jobLocation">Location</label>
+          <input type="text" id="jobLocation" placeholder="e.g. Bengaluru, India">
+        </div>
+        <div class="form-group">
+          <label for="jobSalary">Salary Range</label>
+          <input type="text" id="jobSalary" placeholder="e.g. LPA or Not Disclosed">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="jobLink">Job URL</label>
+          <input type="url" id="jobLink" placeholder="e.g. https://linkedin.com/...">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="jobDesc">Requirements / Details</label>
+        <textarea id="jobDesc" rows="5" required placeholder="Pasted job description details..."></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary" id="btnImport">
+        Confirm & Save Application
+      </button>
+    </form>
+
+    <!-- Update Existing Job Section (hidden by default) -->
+    <div id="updateSection" class="hidden">
+      <div class="info-card">
+        <p class="info-intro">You are already tracking this application:</p>
+        <h3 id="trackedTitle">Job Role</h3>
+        <p id="trackedCompany" class="tracked-company">Company Name</p>
+        <div class="status-badge-container">
+          Current Status: <span id="trackedStatusBadge" class="status-badge-inline">APPLIED</span>
+        </div>
+      </div>
+      
+      <div class="form-group select-group">
+        <label for="updateStatus">Update Pipeline Stage</label>
+        <select id="updateStatus">
+          <option value="applied">Applied</option>
+          <option value="interviewing">Interviewing</option>
+          <option value="offer">Offer</option>
+          <option value="closed">Closed / Rejected</option>
+        </select>
+      </div>
+
+      <button type="button" class="btn btn-primary" id="btnUpdateStatus">
+        Update Application Stage
+      </button>
+    </div>
+
+    <div class="footer">
+      <span>Local-first & privacy protected.</span>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

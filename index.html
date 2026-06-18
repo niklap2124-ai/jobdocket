@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobDocket // AI-Powered Job Search Command Center</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- CSS -->
+    <link rel="stylesheet" href="styles.css">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i data-lucide="layers" class="logo-icon"></i>
+                    <span>JobDocket</span>
+                </div>
+                <span class="logo-badge">LOCAL-FIRST</span>
+            </div>
+            
+            <button class="btn btn-primary btn-add-job" id="btnOpenAddModal">
+                <i data-lucide="plus"></i>
+                <span>Add Application</span>
+            </button>
+            
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" id="navDashboard">
+                    <i data-lucide="kanban"></i>
+                    <span>Kanban Board</span>
+                </a>
+                <a href="#" class="nav-item" id="navAnalytics">
+                    <i data-lucide="bar-chart-2"></i>
+                    <span>Analytics</span>
+                </a>
+                <a href="#" class="nav-item" id="navCalendar">
+                    <i data-lucide="calendar"></i>
+                    <span>Interview Schedule</span>
+                </a>
+                <a href="#" class="nav-item" id="btnOpenResume">
+                    <i data-lucide="file-text"></i>
+                    <span>My Resume</span>
+                </a>
+                <a href="#" class="nav-item" id="btnOpenSettings">
+                    <i data-lucide="settings"></i>
+                    <span>API settings</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="api-status">
+                    <span class="status-indicator offline" id="apiStatusIndicator"></span>
+                    <span class="status-text" id="apiStatusText">No API Key Set</span>
+                </div>
+                <div class="dev-credits">Built with Antigravity AI</div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="main-header">
+                <div class="header-title">
+                    <h1>Job Tracker</h1>
+                    <p class="subtitle">Organize applications and auto-generate interview prep sheets.</p>
+                </div>
+                <div class="header-actions">
+                    <div class="search-box">
+                        <i data-lucide="search"></i>
+                        <input type="text" id="searchJobs" placeholder="Search by title or company...">
+                    </div>
+                </div>
+            </header>
+
+            <!-- Kanban Board -->
+            <section class="kanban-board-container">
+                <div class="kanban-board">
+                    <!-- Applied Column -->
+                    <div class="kanban-column" data-status="applied">
+                        <div class="column-header">
+                            <span class="column-title"><span class="indicator-dot applied"></span>Applied</span>
+                            <span class="card-count" id="count-applied">0</span>
+                        </div>
+                        <div class="column-cards" id="column-applied" ondragover="allowDrop(event)" ondrop="drop(event)">
+                            <!-- Dynamic Cards Go Here -->
+                        </div>
+                    </div>
+
+                    <!-- Interviewing Column -->
+                    <div class="kanban-column" data-status="interviewing">
+                        <div class="column-header">
+                            <span class="column-title"><span class="indicator-dot interviewing"></span>Interviewing</span>
+                            <span class="card-count" id="count-interviewing">0</span>
+                        </div>
+                        <div class="column-cards" id="column-interviewing" ondragover="allowDrop(event)" ondrop="drop(event)">
+                            <!-- Dynamic Cards Go Here -->
+                        </div>
+                    </div>
+
+                    <!-- Offer Column -->
+                    <div class="kanban-column" data-status="offer">
+                        <div class="column-header">
+                            <span class="column-title"><span class="indicator-dot offer"></span>Offer</span>
+                            <span class="card-count" id="count-offer">0</span>
+                        </div>
+                        <div class="column-cards" id="column-offer" ondragover="allowDrop(event)" ondrop="drop(event)">
+                            <!-- Dynamic Cards Go Here -->
+                        </div>
+                    </div>
+
+                    <!-- Closed Column -->
+                    <div class="kanban-column" data-status="closed">
+                        <div class="column-header">
+                            <span class="column-title"><span class="indicator-dot closed"></span>Closed / Rejected</span>
+                            <span class="card-count" id="count-closed">0</span>
+                        </div>
+                        <div class="column-cards" id="column-closed" ondragover="allowDrop(event)" ondrop="drop(event)">
+                            <!-- Dynamic Cards Go Here -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Analytics Dashboard (Hidden by default) -->
+            <section class="analytics-container hidden" id="analyticsSection">
+                <div class="analytics-grid">
+                    <div class="stat-card">
+                        <span class="stat-label">Total Applications</span>
+                        <h2 id="statTotal">0</h2>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Active Interviews</span>
+                        <h2 id="statInterviews" style="color:var(--color-interviewing)">0</h2>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Offers Received</span>
+                        <h2 id="statOffers" style="color:var(--color-offer)">0</h2>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Interview Conversion</span>
+                        <h2 id="statConversion">0%</h2>
+                    </div>
+                </div>
+
+                <div class="charts-section">
+                    <!-- Conversion Funnel Chart -->
+                    <div class="chart-card">
+                        <h3>Pipeline Conversion Progress</h3>
+                        <div class="funnel-container">
+                            <div class="funnel-row">
+                                <span class="funnel-label">Applied</span>
+                                <div class="funnel-progress-bg">
+                                    <div class="funnel-progress-bar animate-bar" id="barApplied" style="width: 100%"></div>
+                                </div>
+                                <span class="funnel-val-text" id="valApplied">0</span>
+                            </div>
+                            <div class="funnel-row">
+                                <span class="funnel-label">Interviewing</span>
+                                <div class="funnel-progress-bg">
+                                    <div class="funnel-progress-bar funnel-interview animate-bar" id="barInterviewing" style="width: 0%"></div>
+                                </div>
+                                <span class="funnel-val-text" id="valInterviewing">0</span>
+                            </div>
+                            <div class="funnel-row">
+                                <span class="funnel-label">Offer</span>
+                                <div class="funnel-progress-bg">
+                                    <div class="funnel-progress-bar funnel-offer animate-bar" id="barOffer" style="width: 0%"></div>
+                                </div>
+                                <span class="funnel-val-text" id="valOffer">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Distribution Chart -->
+                    <div class="chart-card">
+                        <h3>Distribution by Stage</h3>
+                        <div class="bar-chart-container" id="barChartContainer">
+                            <!-- Bars rendered dynamically by JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Interview Schedule Timeline (Hidden by default) -->
+            <section class="analytics-container hidden" id="calendarSection">
+                <div class="timeline-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 24px;">
+                    <h2>Interview Timeline</h2>
+                    <p class="subtitle" style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Track your upcoming interviews chronologically and access preparation tools.</p>
+                </div>
+                <div class="timeline-deck" id="timelineDeck" style="display: flex; flex-direction: column; gap: 16px;">
+                    <!-- Rendered dynamically by JS -->
+                </div>
+            </section>
+        </main>
+
+        <!-- Right Detail Slideout Panel (Hidden by default) -->
+        <aside class="detail-panel" id="detailPanel">
+            <div class="panel-header">
+                <button class="btn-icon btn-close-panel" id="btnClosePanel">
+                    <i data-lucide="x"></i>
+                </button>
+                <div class="panel-meta-actions">
+                    <button class="btn btn-outline btn-delete-job" id="btnDeleteJob">
+                        <i data-lucide="trash-2"></i>
+                        <span>Delete</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="panel-body" id="panelBody">
+                <!-- Loaded dynamically by JS -->
+            </div>
+        </aside>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add Job Modal -->
+    <div class="modal-overlay" id="addJobModal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2>Add New Application</h2>
+                <button class="btn-icon modal-close" id="btnCloseAddModal"><i data-lucide="x"></i></button>
+            </div>
+            <form id="addJobForm" class="modal-body">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="jobTitle">Job Role / Title*</label>
+                        <input type="text" id="jobTitle" required placeholder="e.g., React Developer Intern, Business Analyst">
+                    </div>
+                    <div class="form-group">
+                        <label for="jobCompany">Company / Organization*</label>
+                        <input type="text" id="jobCompany" required placeholder="e.g., Tech Startup, Google India">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="jobLocation">Location</label>
+                        <input type="text" id="jobLocation" placeholder="e.g., Bengaluru (Hybrid) or Remote">
+                    </div>
+                    <div class="form-group">
+                        <label for="jobSalary">Salary Range / Budget (Optional)</label>
+                        <input type="text" id="jobSalary" placeholder="e.g., ₹8-10 LPA or unpaid">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="jobLink">Link to Job Posting (Optional)</label>
+                    <input type="url" id="jobLink" placeholder="e.g., https://linkedin.com/jobs/view/...">
+                </div>
+                <div class="form-group">
+                    <label for="jobDesc">Job Requirements & Details (Paste text here)*</label>
+                    <textarea id="jobDesc" rows="6" required placeholder="Copy and paste the entire job details, responsibilities, and required skills from the job description page..."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" id="btnCancelAddModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Application</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2>API Settings</h2>
+                <button class="btn-icon modal-close" id="btnCloseSettingsModal"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-info-text">
+                    JobDocket runs completely locally. To generate customized Interview Battle-Cards, enter your Gemini API Key below. Your key is stored only in your browser's local storage and never sent to any external server (except directly to Google's API).
+                </p>
+                <div class="form-group">
+                    <label for="geminiApiKey">Gemini API Key</label>
+                    <input type="password" id="geminiApiKey" placeholder="AIzaSy...">
+                    <small class="help-text">Don't have one? Get a free key from Google AI Studio.</small>
+                </div>
+                <div class="api-toggle-container">
+                    <label class="switch">
+                        <input type="checkbox" id="useMockFallback" checked>
+                        <span class="slider round"></span>
+                    </label>
+                    <div class="toggle-text">
+                        <strong>Use high-quality Mock Mode (Default)</strong>
+                        <p>Generate simulated battle-cards offline if no API key is available.</p>
+                    </div>
+                </div>
+                
+                <div class="data-portability-container" style="border-top: 1px solid var(--border-color); padding-top: 16px; margin-top: 12px; display: flex; flex-direction: column; gap: 12px;">
+                    <strong style="font-size: 13px; font-weight: 600; color: var(--text-primary);"><i data-lucide="database" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 6px;"></i>Data & Backups</strong>
+                    <p class="modal-info-text" style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.4;">Backup your local application state or export your pipeline to a spreadsheet.</p>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <button type="button" class="btn btn-outline" id="btnExportJson" style="font-size: 12px; padding: 8px 12px; display: flex; gap: 6px; align-items: center; justify-content: center;">
+                            <i data-lucide="download" style="width: 14px; height: 14px;"></i>Export JSON
+                        </button>
+                        <button type="button" class="btn btn-outline" id="btnExportCsv" style="font-size: 12px; padding: 8px 12px; display: flex; gap: 6px; align-items: center; justify-content: center;">
+                            <i data-lucide="file-spreadsheet" style="width: 14px; height: 14px;"></i>Export CSV
+                        </button>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px;">
+                        <label for="backupFileInput" style="font-size: 11px; font-weight: 600; color: var(--text-secondary);">Restore JSON Backup</label>
+                        <input type="file" id="backupFileInput" accept=".json" style="font-size: 11px; padding: 8px; cursor: pointer; background: rgba(0,0,0,0.15); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-secondary);">
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" id="btnSaveSettings">Save Settings</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- My Resume Modal (Resume Profile Manager) -->
+    <div class="modal-overlay" id="resumeModal">
+        <div class="modal-container" style="max-width: 650px;">
+            <div class="modal-header">
+                <h2>Resume Profile Manager</h2>
+                <button class="btn-icon modal-close" id="btnCloseResumeModal"><i data-lucide="x"></i></button>
+            </div>
+            
+            <div class="modal-body" id="resumeManagerListMode" style="display: flex; flex-direction: column; gap: 16px;">
+                <p class="modal-info-text" style="font-size: 13px; line-height: 1.4;">
+                    Create different resume profiles (e.g. Frontend Developer, Python Engineer) to swap dynamically. The active profile is snapshotted when you track applications.
+                </p>
+                
+                <div id="resumeProfilesList" style="display: flex; flex-direction: column; gap: 10px; max-height: 250px; overflow-y: auto;">
+                    <!-- Loaded dynamically via JS -->
+                </div>
+                
+                <button type="button" class="btn btn-outline" id="btnOpenAddProfileForm" style="width: 100%; border-style: dashed; border-color: var(--accent-indigo);">
+                    <i data-lucide="plus"></i><span>Create New Resume Profile</span>
+                </button>
+            </div>
+            
+            <!-- Add/Edit Profile Sub-Form (Hidden by default) -->
+            <form id="resumeProfileForm" class="modal-body hidden" style="display: flex; flex-direction: column; gap: 16px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+                <input type="hidden" id="editProfileId" value="">
+                <div class="form-group">
+                    <label for="profileName">Profile Title / Designation*</label>
+                    <input type="text" id="profileName" required placeholder="e.g. React/Frontend Dev, Data Analyst Resume">
+                </div>
+                <div class="form-group">
+                    <label for="profileText">Resume Content (Paste raw text)*</label>
+                    <textarea id="profileText" rows="8" required placeholder="Paste your experience, projects, education, and skills here..."></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" class="btn btn-outline" id="btnCancelProfileForm" style="padding: 8px 16px; font-size: 13px;">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="padding: 8px 20px; font-size: 13px;">Save Profile</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- App Script -->
+    <script src="app.js?v=2"></script>
+</body>
+</html>
