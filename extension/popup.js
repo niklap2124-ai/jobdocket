@@ -149,15 +149,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Redirect to Dashboard Tab
   function redirectToBoard() {
-    chrome.tabs.query({ url: "http://localhost:8080/*" }, (tabs) => {
-      if (tabs && tabs.length > 0) {
-        const appTab = tabs[0];
-        chrome.tabs.update(appTab.id, { url: "http://localhost:8080/", active: true }, () => {
+    // Check for production Pages tab first, then fall back to local
+    chrome.tabs.query({ url: "https://niklap2124-ai.github.io/jobdocket/*" }, (pagesTabs) => {
+      if (pagesTabs && pagesTabs.length > 0) {
+        chrome.tabs.update(pagesTabs[0].id, { active: true }, () => {
           window.close();
         });
       } else {
-        chrome.tabs.create({ url: "http://localhost:8080/" }, () => {
-          window.close();
+        chrome.tabs.query({ url: "http://localhost:8080/*" }, (localTabs) => {
+          if (localTabs && localTabs.length > 0) {
+            chrome.tabs.update(localTabs[0].id, { active: true }, () => {
+              window.close();
+            });
+          } else {
+            // Default to opening the production GitHub Pages URL
+            chrome.tabs.create({ url: "https://niklap2124-ai.github.io/jobdocket/" }, () => {
+              window.close();
+            });
+          }
         });
       }
     });
