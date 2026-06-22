@@ -116,6 +116,36 @@ function syncTrackedJobsToExtension(jobs) {
     });
 }
 
+// Sync premium status helper to write to webpage localStorage
+function syncPremiumStatus() {
+    chrome.storage.local.get(["is_premium"], function (result) {
+        if (result.is_premium === true) {
+            localStorage.setItem("jobdocket_is_premium", "true");
+            console.log("[JobDocket Extension] Premium activated on dashboard.");
+        } else {
+            localStorage.removeItem("jobdocket_is_premium");
+        }
+        // Dispatch custom event to notify app.js
+        window.dispatchEvent(new CustomEvent("jobdocket_premium_sync"));
+    });
+}
+
+// Listen to chrome storage changes to sync in real-time
+chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local") {
+        if (changes.is_premium) {
+            syncPremiumStatus();
+        }
+        // Sync tracked jobs back to web page if changed from extension popup (e.g. on clean load)
+        if (changes.jobdocket_tracked_jobs) {
+            window.dispatchEvent(new CustomEvent("jobdocket_state_externally_updated"));
+        }
+        if (changes.pending_import_job && changes.pending_import_job.newValue) {
+            checkAndImportJob();
+        }
+    }
+});
+
 // Cache on page load immediately
 function cacheOnLoad() {
     try {
@@ -125,6 +155,7 @@ function cacheOnLoad() {
         } else {
             syncTrackedJobsToExtension([]);
         }
+        syncPremiumStatus();
     } catch (e) {
         console.error("[JobDocket Extension] Pre-caching failed:", e);
     }
@@ -133,7 +164,19 @@ function cacheOnLoad() {
 // Listen to events from app.js when board is modified (e.g. card moved, deleted)
 window.addEventListener("jobdocket_state_updated", (e) => {
     console.log("[JobDocket Extension] State update event caught. Syncing to extension storage...");
-    chrome.storage.local.set({ jobdocket_tracked_jobs: e.detail });
+    const jobs = (e.detail && e.detail.jobs) ? e.detail.jobs : (e.detail || []);
+    chrome.storage.local.set({ jobdocket_tracked_jobs: jobs });
+});
+
+// Listen for premium activation event from dashboard page
+window.addEventListener("jobdocket_premium_activated", (e) => {
+    chrome.storage.local.set({ 
+        is_premium: true, 
+        premium_email: e.detail.email, 
+        premium_key: e.detail.key 
+    }, () => {
+        console.log("[JobDocket Extension] Premium status synchronized from dashboard page.");
+    });
 });
 
 // Run checks on load

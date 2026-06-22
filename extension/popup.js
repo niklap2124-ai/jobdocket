@@ -70,7 +70,7 @@ document.addEventListener("DOMContentLoaded", () => {
         showSuccess("This application is already being tracked!");
         showUpdateUi(matchedJob);
       } else {
-        // Not tracked yet. Scrape!
+        // Under limit or premium. Scrape!
         runScraper(activeTab);
       }
     });
@@ -149,22 +149,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Redirect to Dashboard Tab
   function redirectToBoard() {
-    // Check for production Pages tab first, then fall back to local
+    // Check for production Pages tab first, then fall back to local (localhost or 127.0.0.1 on any port)
     chrome.tabs.query({ url: "https://niklap2124-ai.github.io/jobdocket/*" }, (pagesTabs) => {
       if (pagesTabs && pagesTabs.length > 0) {
         chrome.tabs.update(pagesTabs[0].id, { active: true }, () => {
           window.close();
         });
       } else {
-        chrome.tabs.query({ url: "http://localhost:8080/*" }, (localTabs) => {
+        chrome.tabs.query({ url: "http://localhost/*" }, (localTabs) => {
           if (localTabs && localTabs.length > 0) {
             chrome.tabs.update(localTabs[0].id, { active: true }, () => {
               window.close();
             });
           } else {
-            // Default to opening the production GitHub Pages URL
-            chrome.tabs.create({ url: "https://niklap2124-ai.github.io/jobdocket/" }, () => {
-              window.close();
+            chrome.tabs.query({ url: "http://127.0.0.1/*" }, (ipTabs) => {
+              if (ipTabs && ipTabs.length > 0) {
+                chrome.tabs.update(ipTabs[0].id, { active: true }, () => {
+                  window.close();
+                });
+              } else {
+                // Default to opening the production GitHub Pages URL
+                chrome.tabs.create({ url: "https://niklap2124-ai.github.io/jobdocket/" }, () => {
+                  window.close();
+                });
+              }
             });
           }
         });
@@ -207,6 +215,7 @@ document.addEventListener("DOMContentLoaded", () => {
     statusText.textContent = msg;
   }
 
+  // Populate data
   function showForm(data) {
     form.classList.remove("hidden");
     

@@ -43,6 +43,7 @@ function init() {
     loadState();
     registerEventListeners();
     updateApiStatusUI();
+    updatePremiumStatusUI();
     renderBoard();
     dispatchStateUpdate();
 }
@@ -84,13 +85,16 @@ function saveState() {
 
 function dispatchStateUpdate() {
     window.dispatchEvent(new CustomEvent('jobdocket_state_updated', {
-        detail: state.jobs.map(j => ({
-            id: j.id,
-            url: j.link,
-            company: j.company,
-            title: j.title,
-            status: j.status
-        }))
+        detail: {
+            jobs: state.jobs.map(j => ({
+                id: j.id,
+                url: j.link,
+                company: j.company,
+                title: j.title,
+                status: j.status
+            })),
+            checkoutUrl: state.settings.checkoutUrl || "https://purohit552.gumroad.com/l/jobdocket-premium"
+        }
     }));
 }
 
@@ -110,6 +114,55 @@ function updateApiStatusUI() {
     }
 }
 
+function updatePremiumStatusUI() {
+    const isPremium = localStorage.getItem("jobdocket_is_premium") === "true";
+    const premiumBadge = document.getElementById('premiumHeaderBadge');
+    
+    if (premiumBadge) {
+        if (isPremium) {
+            premiumBadge.classList.remove('hidden');
+        } else {
+            premiumBadge.classList.add('hidden');
+        }
+    }
+}
+
+async function verifyLicenseKey(email, licenseKey, secretSalt = "jobdocket_secret_2026_salt") {
+    try {
+      const msgUint8 = new TextEncoder().encode(email.trim().toLowerCase() + secretSalt);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const hex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+      
+      const part = hex.substring(0, 16).toUpperCase();
+      const expectedKey = `JD-${part.substring(0, 4)}-${part.substring(4, 8)}-${part.substring(8, 12)}-${part.substring(12, 16)}`;
+      
+      return licenseKey.trim().toUpperCase() === expectedKey;
+    } catch (e) {
+      console.error("Key verification error:", e);
+      return false;
+    }
+}
+
+function checkPremiumLimit(featureName = "advanced AI tools") {
+    const isPremium = localStorage.getItem("jobdocket_is_premium") === "true";
+    const battleCardsCount = state.jobs.filter(j => j.battleCard).length;
+    
+    if (!isPremium && battleCardsCount >= 3) {
+        alert(`You've reached the free limit of 3 AI Battle-Cards. To generate unlimited Battle-Cards, Outreach templates, and ATS reviews, please activate your JobDocket Premium key in the API Settings modal!`);
+        
+        // Open settings modal automatically
+        const settingsModal = document.getElementById('settingsModal');
+        if (settingsModal) {
+            document.getElementById('geminiApiKey').value = state.settings.apiKey || "";
+            document.getElementById('useMockFallback').checked = state.settings.useMock;
+            openModal(settingsModal);
+        }
+        return false;
+    }
+    return true;
+}
+
 // --- EVENT LISTENERS ---
 function registerEventListeners() {
     // Open/Close Add Modal
@@ -121,6 +174,7 @@ function registerEventListeners() {
     document.getElementById('btnOpenSettings').addEventListener('click', () => {
         document.getElementById('geminiApiKey').value = state.settings.apiKey || "";
         document.getElementById('useMockFallback').checked = state.settings.useMock;
+        document.getElementById('checkoutUrl').value = state.settings.checkoutUrl || "https://purohit552.gumroad.com/l/jobdocket-premium";
         openModal(settingsModal);
     });
     document.getElementById('btnCloseSettingsModal').addEventListener('click', () => closeModal(settingsModal));
@@ -213,6 +267,56 @@ function registerEventListeners() {
             renderInterviewTimeline();
         });
     }
+
+    // Listen for premium synchronization changes
+    window.addEventListener('jobdocket_premium_sync', () => {
+        updatePremiumStatusUI();
+    });
+
+    // Listen to sync events from content script when jobs are updated externally
+    window.addEventListener("jobdocket_state_externally_updated", () => {
+        loadState();
+        renderBoard();
+    });
+
+    // Handle Premium Activation Form Submission
+    const activationForm = document.getElementById('activationForm');
+    if (activationForm) {
+        activationForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const emailInput = document.getElementById('premiumEmail');
+            const keyInput = document.getElementById('premiumKey');
+            const errDiv = document.getElementById('activationError');
+            const successDiv = document.getElementById('activationSuccess');
+            
+            errDiv.classList.add('hidden');
+            successDiv.classList.add('hidden');
+            
+            const email = emailInput.value.trim();
+            const key = keyInput.value.trim();
+            
+            if (!email || !key) {
+                errDiv.textContent = "Please fill in all fields.";
+                errDiv.classList.remove('hidden');
+                return;
+            }
+            
+            const isValid = await verifyLicenseKey(email, key);
+            if (isValid) {
+                localStorage.setItem("jobdocket_is_premium", "true");
+                updatePremiumStatusUI();
+                successDiv.classList.remove('hidden');
+                
+                // Dispatch event to sync with the extension
+                window.dispatchEvent(new CustomEvent("jobdocket_premium_activated", {
+                    detail: { email, key }
+                }));
+            } else {
+                errDiv.textContent = "Invalid license key for this email. Check your credentials.";
+                errDiv.classList.remove('hidden');
+            }
+        });
+    }
 }
 
 // --- MODAL UTILS ---
@@ -251,6 +355,7 @@ function handleAddJob(e) {
 function handleSaveSettings() {
     state.settings.apiKey = document.getElementById('geminiApiKey').value.trim();
     state.settings.useMock = document.getElementById('useMockFallback').checked;
+    state.settings.checkoutUrl = document.getElementById('checkoutUrl').value.trim() || "https://purohit552.gumroad.com/l/jobdocket-premium";
     saveState();
     updateApiStatusUI();
     closeModal(settingsModal);
@@ -726,6 +831,8 @@ function loadBattleCardUI(job) {
 }
 
 async function generateBattleCard(job) {
+    if (!checkPremiumLimit("Interview Battle-Cards")) return;
+
     const btn = document.getElementById('btnTriggerAi');
     if (!btn) return;
 
@@ -823,6 +930,8 @@ function loadOutreachUI(job) {
 }
 
 async function generateOutreachDraft(job) {
+    if (!checkPremiumLimit("Recruiter Outreach Messages")) return;
+
     const btn = document.getElementById('btnGenerateOutreach');
     if (!btn) return;
     
@@ -955,6 +1064,8 @@ function loadAtsUI(job) {
 }
 
 async function generateAtsAnalysis(job) {
+    if (!checkPremiumLimit("Resume ATS Analysis")) return;
+
     const btn = document.getElementById('btnTriggerAts');
     if (!btn) return;
 
